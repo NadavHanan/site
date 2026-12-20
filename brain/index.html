@@ -39,15 +39,6 @@
 
   main { position:relative; min-width:0; }
   canvas { display:block; }
-  #info { position:absolute; top:14px; left:14px; width:280px; background:#161b22e6;
-    border:1px solid var(--line); border-radius:8px; padding:12px 14px;
-    backdrop-filter:blur(8px); display:none; cursor:pointer; }
-  #info h2 { margin:0 0 2px; font-size:14px; }
-  #info .sub { color:var(--dim); font-size:11px; margin-bottom:8px; }
-  #info dl { display:grid; grid-template-columns:auto 1fr; gap:2px 10px; margin:0 0 8px; }
-  #info dt { color:var(--dim); }
-  #info dd { margin:0; text-align:right; font-variant-numeric:tabular-nums; }
-  #info p { margin:0; color:#c9d1d9; }
   #hint { position:absolute; bottom:12px; right:14px; color:var(--dim); font-size:11px; }
   #banner { position:fixed; inset:auto 16px 16px 16px; z-index:10; white-space:pre-wrap;
     background:#3d1418; border:1px solid #f85149; color:#ffdcd7; border-radius:8px;
@@ -68,7 +59,7 @@
   <aside>
     <header>
       <h1>Subcortical Brain Atlas</h1>
-      <p>25 structures · click to inspect</p>
+      <p>25 structures</p>
     </header>
     <div class="controls">
       <div class="row">
@@ -86,7 +77,6 @@
     <div id="list"></div>
   </aside>
   <main>
-    <div id="info"></div>
     <div id="hint">drag = rotate · scroll = zoom · right-drag = pan</div>
   </main>
 </div>
@@ -123,23 +113,23 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 
-/* ---------- educational metadata ---------- */
-const INFO = {
-  'Lateral-Ventricle': ['Cerebrospinal fluid–filled cavity in each hemisphere. Circulates CSF and cushions the brain.', 'Ventricles'],
-  'Inf-Lat-Vent':      ['Inferior horn of the lateral ventricle, extending into the temporal lobe.', 'Ventricles'],
-  '3rd-Ventricle':     ['Midline cavity between the two thalami; connects the lateral and 4th ventricles.', 'Ventricles'],
-  '4th-Ventricle':     ['Cavity between brainstem and cerebellum, continuous with the spinal canal.', 'Ventricles'],
-  'Thalamus':          ['Relay hub for nearly all sensory and motor signals to the cortex.', 'Diencephalon'],
-  'Caudate':           ['Part of the dorsal striatum; involved in motor planning, learning and reward.', 'Basal ganglia'],
-  'Putamen':           ['Part of the dorsal striatum; motor control and reinforcement learning.', 'Basal ganglia'],
-  'Pallidum':          ['Globus pallidus — output nucleus of the basal ganglia, inhibits the thalamus.', 'Basal ganglia'],
-  'Accumbens-area':    ['Nucleus accumbens — reward, motivation and pleasure ("wanting").', 'Basal ganglia'],
-  'Hippocampus':       ['Seahorse-shaped structure critical for forming new memories and spatial navigation.', 'Limbic system'],
-  'Amygdala':          ['Almond-shaped nucleus for emotion, threat detection and fear learning.', 'Limbic system'],
-  'VentralDC':         ['Ventral diencephalon — transitional tissue between thalamus and midbrain.', 'Diencephalon'],
-  'Cerebellum-Cortex': ['Folia-covered cortex of the cerebellum; coordinates movement and balance.', 'Cerebellum'],
-  'Brain-Stem':        ['Midbrain, pons and medulla. Controls breathing, heart rate and arousal.', 'Brainstem'],
-  'Whole-Brain':       ['Complete brain surface (cortex, cerebellum and brainstem) from the brain mask. The outer shell that contains every other structure here.', 'Cortex / whole brain'],
+/* ---------- structure groups ---------- */
+const GROUPS = {
+  'Lateral-Ventricle': 'Ventricles',
+  'Inf-Lat-Vent':      'Ventricles',
+  '3rd-Ventricle':     'Ventricles',
+  '4th-Ventricle':     'Ventricles',
+  'Thalamus':          'Diencephalon',
+  'Caudate':           'Basal ganglia',
+  'Putamen':           'Basal ganglia',
+  'Pallidum':          'Basal ganglia',
+  'Accumbens-area':    'Basal ganglia',
+  'Hippocampus':       'Limbic system',
+  'Amygdala':          'Limbic system',
+  'VentralDC':         'Diencephalon',
+  'Cerebellum-Cortex': 'Cerebellum',
+  'Brain-Stem':        'Brainstem',
+  'Whole-Brain':       'Cortex / whole brain',
 };
 
 const PALETTE = {
@@ -247,7 +237,7 @@ for (const m of meshes) {
 // Explicit order so the panel reads anatomically instead of in export order.
 const GROUP_ORDER = ['Cortex / whole brain', 'Basal ganglia', 'Limbic system',
   'Diencephalon', 'Ventricles', 'Brainstem', 'Cerebellum', 'Other'];
-const groupOf = (rec) => (INFO[rec.name.replace(/^(Left|Right)-/, '')] || ['', 'Other'])[1];
+const groupOf = (rec) => GROUPS[rec.name.replace(/^(Left|Right)-/, '')] || 'Other';
 const listed = [...meshes].sort((a, b) =>
   GROUP_ORDER.indexOf(groupOf(a.rec)) - GROUP_ORDER.indexOf(groupOf(b.rec)));
 
@@ -275,21 +265,20 @@ for (const m of listed) {
   m.row = row;
 }
 
-function toggle(m) { setVisible(m, !m.mesh.visible); select(m); }
+function toggle(m) { setVisible(m, !m.mesh.visible); }
 function setVisible(m, on) {
   m.mesh.visible = on;
   m.row.classList.toggle('active', on);
 }
 function solo(target) {
   for (const m of meshes) setVisible(m, m === target);
-  select(target);
 }
 // Ventricles start hidden; the list or "All" turns them on.
 for (const m of meshes) if (groupOf(m.rec) === 'Ventricles') setVisible(m, false);
 
 let spread = false;
 document.getElementById('all').onclick  = () => meshes.forEach(m => setVisible(m, true));
-document.getElementById('none').onclick = () => { meshes.forEach(m => setVisible(m, false)); select(null); };
+document.getElementById('none').onclick = () => meshes.forEach(m => setVisible(m, false));
 document.getElementById('spread').onclick = (e) => {
   spread = !spread; e.target.classList.toggle('on', spread);
 };
@@ -310,37 +299,6 @@ op.oninput = () => {
     m.mesh.material.depthWrite = o >= 0.98;
   }
 };
-
-/* ---------- UI: info panel ---------- */
-const info = document.getElementById('info');
-info.onclick = () => select(null);   // click the panel to close it
-function select(m) {
-  if (!m) { info.style.display = 'none'; return; }
-  const key = m.rec.name.replace(/^(Left|Right)-/, '');
-  const [desc] = INFO[key] || ['', ''];
-  info.innerHTML = `<h2>${m.rec.name.replace(/-/g, ' ')}</h2>
-    <div class="sub">${m.rec.label_id ? 'FreeSurfer label ' + m.rec.label_id : 'derived from brain mask'}</div>
-    <dl>
-      <dt>Volume</dt><dd>${(m.rec.mesh_volume_mm3 / 1000).toFixed(2)} cm³</dd>
-      <dt>Voxels</dt><dd>${m.rec.voxel_count.toLocaleString()}</dd>
-      <dt>Bounding box</dt><dd>${m.rec.bbox_x_mm.toFixed(1)} × ${m.rec.bbox_y_mm.toFixed(1)} × ${m.rec.bbox_z_mm.toFixed(1)} mm</dd>
-      <dt>Watertight</dt><dd>${m.rec.watertight ? 'yes' : 'no'}</dd>
-    </dl>
-    <p>${desc}</p>`;
-  info.style.display = 'block';
-}
-
-/* ---------- picking ---------- */
-const ray = new THREE.Raycaster();
-renderer.domElement.addEventListener('pointerdown', (e) => {
-  const r = renderer.domElement.getBoundingClientRect();
-  const ndc = new THREE.Vector2(
-    ((e.clientX - r.left) / r.width) * 2 - 1,
-    -((e.clientY - r.top) / r.height) * 2 + 1);
-  ray.setFromCamera(ndc, camera);
-  const hit = ray.intersectObjects(meshes.filter(m => m.mesh.visible).map(m => m.mesh))[0];
-  if (hit) select(meshes.find(m => m.mesh === hit.object));
-});
 
 /* ---------- render loop ---------- */
 function resize() {
@@ -370,7 +328,7 @@ animate();
 document.getElementById('banner').hidden = true;   // all models loaded
 
 /* handle for tests / console tinkering */
-window.atlas = { THREE, meshes, scene, camera, group: brain, toggle, setVisible, solo, select,
+window.atlas = { THREE, meshes, scene, camera, group: brain, toggle, setVisible, solo,
   setSpread: (v) => { spread = v; } };
 </script>
 </body>
