@@ -41,7 +41,7 @@
   canvas { display:block; }
   #info { position:absolute; top:14px; left:14px; width:280px; background:#161b22e6;
     border:1px solid var(--line); border-radius:8px; padding:12px 14px;
-    backdrop-filter:blur(8px); display:none; }
+    backdrop-filter:blur(8px); display:none; cursor:pointer; }
   #info h2 { margin:0 0 2px; font-size:14px; }
   #info .sub { color:var(--dim); font-size:11px; margin-bottom:8px; }
   #info dl { display:grid; grid-template-columns:auto 1fr; gap:2px 10px; margin:0 0 8px; }
@@ -284,6 +284,9 @@ function solo(target) {
   for (const m of meshes) setVisible(m, m === target);
   select(target);
 }
+// Ventricles start hidden; the list or "All" turns them on.
+for (const m of meshes) if (groupOf(m.rec) === 'Ventricles') setVisible(m, false);
+
 let spread = false;
 document.getElementById('all').onclick  = () => meshes.forEach(m => setVisible(m, true));
 document.getElementById('none').onclick = () => { meshes.forEach(m => setVisible(m, false)); select(null); };
@@ -310,6 +313,7 @@ op.oninput = () => {
 
 /* ---------- UI: info panel ---------- */
 const info = document.getElementById('info');
+info.onclick = () => select(null);   // click the panel to close it
 function select(m) {
   if (!m) { info.style.display = 'none'; return; }
   const key = m.rec.name.replace(/^(Left|Right)-/, '');
