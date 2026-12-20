@@ -10,7 +10,7 @@
    headings, ET Book-style serif body, and sidenotes in the margin.
 ============================================================================*/
 
-@import url('https://fonts.googleapis.com/css2?family=Bona+Nova+SC:wght@400;700&family=Bona+Nova:ital,wght@0,400;0,700;1,400&family=Bellefair&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Bona+Nova+SC:wght@400;700&family=Bona+Nova:ital,wght@0,400;0,700;1,400&family=Bellefair&family=Literata&display=swap');
 
 :root {
   --highlight-weak: rgba(128, 128, 128, 0.2);
@@ -125,6 +125,9 @@ h3 {
   margin-bottom: 1.4rem;
   line-height: 1;
 }
+
+/* Greek words in headings */
+.greek { font-family: 'Literata', serif; }
 
 p.subtitle {
   margin-top: 1rem;
