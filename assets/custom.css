@@ -520,3 +520,24 @@ figure[role="math"] {
 
   img { width: 100%; }
 }
+
+/* Poems: original and translation */
+.poet { font-size: 0.55em; }
+.poem [lang="pt"] { text-align: left; }
+.poem > div {                    /* Typst omits <p> in one-stanza poems */
+  font-size: 1.4rem;
+  line-height: 2rem;
+  margin: 1.4rem 0;
+}
+.poem p:first-child { margin-top: 0; }
+.poem p:last-child { margin-bottom: 0; }
+.poem strong { font-family: 'Bona Nova', serif; }  /* Bellefair has no bold */
+.poem {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 3rem;
+  direction: ltr;                /* Portuguese left, Hebrew right */
+  width: 70%;
+}
+.poem > :last-child { direction: rtl; }
+@media (max-width: 760px) { .poem { display: block; width: 100%; } }
