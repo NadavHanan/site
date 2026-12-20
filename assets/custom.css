@@ -258,6 +258,17 @@ figure.fullwidth img { width: 100%; }
   top: -0.5rem;
 }
 
+/* Note margins are a % of the parent, so a heading that holds a note must be
+   as wide as the text column, or the note lands too far out. */
+section > :is(h1, h2, h3):has(.marginnote) { width: 55%; }
+
+/* Bibliography made only of English sources */
+.bib-ltr ul {
+  direction: ltr;
+  text-align: left;
+  overflow-wrap: anywhere;       /* break long URLs */
+}
+
 /* Note: tufte's LTR rule `blockquote .marginnote { margin-right:-82% }` is
    deliberately omitted. In this RTL layout it yanks quote footnotes to the
    viewport edge / off-screen; letting them follow the normal margin-note
@@ -446,6 +457,8 @@ figure[role="math"] {
   section > table {
     width: 100%;
   }
+
+  section > :is(h1, h2, h3):has(.marginnote) { width: 100%; }
 
   pre > code { width: 97%; }
 
