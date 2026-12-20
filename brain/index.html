@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subcortical Brain Atlas</title>
+<style>
+  :root { --bg:#0e1116; --panel:#161b22; --line:#2a3038; --fg:#e6edf3; --dim:#8b949e; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--fg);
+    font:13px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; overflow:hidden; }
+  #app { display:grid; grid-template-columns: 300px 1fr; height:100%; }
+
+  aside { background:var(--panel); border-right:1px solid var(--line);
+    display:flex; flex-direction:column; min-height:0; }
+  header { padding:14px 16px 10px; border-bottom:1px solid var(--line); }
+  header h1 { margin:0; font-size:15px; font-weight:600; }
+  header p { margin:4px 0 0; color:var(--dim); font-size:12px; }
+
+  .controls { padding:10px 16px; border-bottom:1px solid var(--line); display:grid; gap:8px; }
+  .row { display:flex; align-items:center; gap:8px; }
+  .row label { color:var(--dim); flex:1; }
+  input[type=range] { width:100%; accent-color:#4a9eff; }
+  button { background:#21262d; color:var(--fg); border:1px solid var(--line);
+    border-radius:6px; padding:5px 10px; cursor:pointer; font:inherit; }
+  button:hover { background:#2d333b; }
+  button.on { background:#1f6feb; border-color:#1f6feb; }
+
+  #list { overflow-y:auto; flex:1; padding:6px 0; }
+  .group { padding:10px 16px 4px; color:var(--dim); font-size:11px;
+    text-transform:uppercase; letter-spacing:.06em; }
+  .item { display:flex; align-items:center; gap:8px; padding:5px 16px; cursor:pointer; }
+  .item:hover { background:#1c2128; }
+  .item.active { background:#1f6feb33; }
+  .swatch { width:11px; height:11px; border-radius:3px; flex:none; }
+  .item span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .solo { opacity:0; border:0; background:none; color:var(--dim); padding:0 4px; }
+  .item:hover .solo { opacity:1; }
+
+  main { position:relative; min-width:0; }
+  canvas { display:block; }
+  #info { position:absolute; top:14px; left:14px; width:280px; background:#161b22e6;
+    border:1px solid var(--line); border-radius:8px; padding:12px 14px;
+    backdrop-filter:blur(8px); display:none; }
+  #info h2 { margin:0 0 2px; font-size:14px; }
+  #info .sub { color:var(--dim); font-size:11px; margin-bottom:8px; }
+  #info dl { display:grid; grid-template-columns:auto 1fr; gap:2px 10px; margin:0 0 8px; }
+  #info dt { color:var(--dim); }
+  #info dd { margin:0; text-align:right; font-variant-numeric:tabular-nums; }
+  #info p { margin:0; color:#c9d1d9; }
+  #hint { position:absolute; bottom:12px; right:14px; color:var(--dim); font-size:11px; }
+  #banner { position:fixed; inset:auto 16px 16px 16px; z-index:10; white-space:pre-wrap;
+    background:#3d1418; border:1px solid #f85149; color:#ffdcd7; border-radius:8px;
+    padding:12px 14px; font:12px/1.6 ui-monospace,monospace; }
+
+  /* Narrow screens: model on top, panel below */
+  @media (max-width: 760px) {
+    #app { grid-template-columns: 1fr; grid-template-rows: 55% 45%; }
+    main { order: -1; min-height: 0; }
+    aside { border-right: 0; border-top: 1px solid var(--line); }
+    .solo { opacity: 1; }          /* no hover on touch */
+    #hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <header>
+      <h1>Subcortical Brain Atlas</h1>
+      <p>25 structures · click to inspect</p>
+    </header>
+    <div class="controls">
+      <div class="row">
+        <label for="opacity">Opacity</label>
+        <span id="opval" style="color:var(--dim)">100%</span>
+      </div>
+      <input id="opacity" type="range" min="10" max="100" value="100">
+      <div class="row">
+        <button id="all">All</button>
+        <button id="none">None</button>
+        <button id="spread">Spread</button>
+        <button id="wire">Wireframe</button>
+      </div>
+    </div>
+    <div id="list"></div>
+  </aside>
+  <main>
+    <div id="info"></div>
+    <div id="hint">drag = rotate · scroll = zoom · right-drag = pan</div>
+  </main>
+</div>
+
+<div id="banner" hidden></div>
+
+<script>
+  // Classic script: runs even if the module (or its CDN import) never loads,
+  // so a broken setup shows a reason instead of a black screen.
+  window.fail = (msg) => {
+    const b = document.getElementById('banner');
+    b.hidden = false;
+    b.textContent = msg;
+  };
+  addEventListener('error', (e) => window.fail('Error: ' + (e.message || e.type)));
+  addEventListener('unhandledrejection', (e) => window.fail('Error: ' + (e.reason?.message || e.reason)));
+  if (location.protocol === 'file:') {
+    window.fail(
+      'This page must be served over HTTP — the browser blocks reading the .stl files from file://.\n' +
+      'Run:  python3 -m http.server 8765     then open  http://localhost:8765/'
+    );
+  }
+</script>
+
+<script type="importmap">
+{ "imports": {
+    "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+} }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+
+/* ---------- educational metadata ---------- */
+const INFO = {
+  'Lateral-Ventricle': ['Cerebrospinal fluid–filled cavity in each hemisphere. Circulates CSF and cushions the brain.', 'Ventricles'],
+  'Inf-Lat-Vent':      ['Inferior horn of the lateral ventricle, extending into the temporal lobe.', 'Ventricles'],
+  '3rd-Ventricle':     ['Midline cavity between the two thalami; connects the lateral and 4th ventricles.', 'Ventricles'],
+  '4th-Ventricle':     ['Cavity between brainstem and cerebellum, continuous with the spinal canal.', 'Ventricles'],
+  'Thalamus':          ['Relay hub for nearly all sensory and motor signals to the cortex.', 'Diencephalon'],
+  'Caudate':           ['Part of the dorsal striatum; involved in motor planning, learning and reward.', 'Basal ganglia'],
+  'Putamen':           ['Part of the dorsal striatum; motor control and reinforcement learning.', 'Basal ganglia'],
+  'Pallidum':          ['Globus pallidus — output nucleus of the basal ganglia, inhibits the thalamus.', 'Basal ganglia'],
+  'Accumbens-area':    ['Nucleus accumbens — reward, motivation and pleasure ("wanting").', 'Basal ganglia'],
+  'Hippocampus':       ['Seahorse-shaped structure critical for forming new memories and spatial navigation.', 'Limbic system'],
+  'Amygdala':          ['Almond-shaped nucleus for emotion, threat detection and fear learning.', 'Limbic system'],
+  'VentralDC':         ['Ventral diencephalon — transitional tissue between thalamus and midbrain.', 'Diencephalon'],
+  'Cerebellum-Cortex': ['Folia-covered cortex of the cerebellum; coordinates movement and balance.', 'Cerebellum'],
+  'Brain-Stem':        ['Midbrain, pons and medulla. Controls breathing, heart rate and arousal.', 'Brainstem'],
+  'Whole-Brain':       ['Complete brain surface (cortex, cerebellum and brainstem) from the brain mask. The outer shell that contains every other structure here.', 'Cortex / whole brain'],
+};
+
+const PALETTE = {
+  'Left-Lateral-Ventricle':'#4a9eff','Right-Lateral-Ventricle':'#2d6fd6',
+  'Left-Inf-Lat-Vent':'#6fb6ff','Right-Inf-Lat-Vent':'#3f86d8',
+  '3rd-Ventricle':'#8ec9ff','4th-Ventricle':'#68a9e6',
+  'Left-Thalamus':'#c77dff','Right-Thalamus':'#9b5de5',
+  'Left-Caudate':'#ff8fab','Right-Caudate':'#e05780',
+  'Left-Putamen':'#ffb703','Right-Putamen':'#e59800',
+  'Left-Pallidum':'#f4741f','Right-Pallidum':'#cc5c12',
+  'Left-Accumbens-area':'#f9c74f','Right-Accumbens-area':'#e0a933',
+  'Left-Hippocampus':'#43aa8b','Right-Hippocampus':'#2f8f72',
+  'Left-Amygdala':'#f94144','Right-Amygdala':'#d02b2e',
+  'Left-VentralDC':'#90be6d','Right-VentralDC':'#76a055',
+  'Left-Cerebellum-Cortex':'#b5838d','Right-Cerebellum-Cortex':'#96656f',
+  'Brain-Stem':'#7f8c8d',
+  'Whole-Brain':'#c8bfae',
+};
+
+/* ---------- scene ---------- */
+const main = document.querySelector('main');
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0x0e1116);
+main.append(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, 1, 1, 5000);
+camera.position.set(220, 180, 260);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x223344, 1.6));
+const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(1, 1.5, 1); scene.add(key);
+const rim = new THREE.DirectionalLight(0x88aaff, 1.0); rim.position.set(-1, -0.5, -1); scene.add(rim);
+
+/* ---------- load models ---------- */
+const loader = new STLLoader();
+const brain = new THREE.Group();   // one parent, so parts keep a single shared origin
+scene.add(brain);
+let records;
+try {
+  const resp = await fetch('measurements.json');
+  if (!resp.ok) throw new Error(`${resp.status} ${resp.statusText}`);
+  records = await resp.json();
+} catch (e) {
+  window.fail('Could not read measurements.json (' + e.message + ').\n' +
+    'Serve this folder over HTTP:  python3 -m http.server 8765');
+  throw e;
+}
+const meshes = [];       // { mesh, rec, base, dir }
+
+for (const rec of records) {
+  let geom;
+  try {
+    geom = await loader.loadAsync(rec.stl_file);
+  } catch (e) {
+    window.fail('Could not load ' + rec.stl_file + ' (' + e.message + ')');
+    throw e;
+  }
+  // The meshes are in FreeSurfer *conformed voxel* space, where x runs left, y runs
+  // inferior and z anterior -- i.e. all three axes are the opposite of the up/front
+  // directions three.js assumes. A 180 deg turn about z gives the expected
+  // x=right, y=superior, z=anterior. It is a proper rotation (det +1), so triangle
+  // winding and surface normals stay valid.
+  geom.rotateZ(Math.PI);
+  geom.computeVertexNormals();
+  const color = new THREE.Color(PALETTE[rec.name] || '#888888');
+  // The whole-brain shell starts glassy, so the structures inside stay visible.
+  const opBase = rec.name === 'Whole-Brain' ? 0.15 : 1;
+  const mesh = new THREE.Mesh(geom, new THREE.MeshStandardMaterial({
+    color, roughness:0.55, metalness:0.05, transparent:opBase < 1, opacity:opBase,
+    depthWrite:opBase >= 1, side:THREE.DoubleSide,
+  }));
+  mesh.userData.name = rec.name;
+  mesh.visible = true;
+  brain.add(mesh);
+  meshes.push({ mesh, rec, base: color.clone(), opBase, dir: new THREE.Vector3() });
+}
+
+/* ---------- fit camera to whole model ---------- */
+// STL vertices sit at scanner/voxel coordinates (~100-200mm); shift the parent group
+// so the camera can work around the origin. Parts keep their relative positions.
+const box = new THREE.Box3();
+for (const { mesh } of meshes) box.expandByObject(mesh);
+const size = box.getSize(new THREE.Vector3());
+const mid = box.getCenter(new THREE.Vector3());
+const radius = size.length() / 2;
+brain.position.copy(mid).negate();
+
+camera.position.set(radius * 1.1, radius * 0.8, radius * 1.5);
+controls.target.set(0, 0, 0);
+controls.update();
+
+/* spread direction: away from the brain's centre, damped so parts fan out without flying off */
+for (const m of meshes) {
+  const g = m.mesh.geometry; g.computeBoundingBox();
+  const c = g.boundingBox.getCenter(new THREE.Vector3()).sub(mid);
+  m.dir.copy(c).multiplyScalar(0.6);
+  if (m.dir.length() < 6) m.dir.set(0, -25, 0);   // midbrain/ventricles sit at the centre
+}
+
+/* ---------- UI: structure list ---------- */
+// Explicit order so the panel reads anatomically instead of in export order.
+const GROUP_ORDER = ['Cortex / whole brain', 'Basal ganglia', 'Limbic system',
+  'Diencephalon', 'Ventricles', 'Brainstem', 'Cerebellum', 'Other'];
+const groupOf = (rec) => (INFO[rec.name.replace(/^(Left|Right)-/, '')] || ['', 'Other'])[1];
+const listed = [...meshes].sort((a, b) =>
+  GROUP_ORDER.indexOf(groupOf(a.rec)) - GROUP_ORDER.indexOf(groupOf(b.rec)));
+
+const list = document.getElementById('list');
+// One container per group, so a row can never land under a neighbouring heading.
+const sections = new Map();
+for (const m of listed) {
+  const g = groupOf(m.rec);
+  if (!sections.has(g)) {
+    const h = document.createElement('div');
+    h.className = 'group'; h.textContent = g;
+    const box = document.createElement('div');
+    list.append(h, box);
+    sections.set(g, box);
+  }
+  const row = document.createElement('div');
+  row.className = 'item';
+  row.innerHTML = `<span class="swatch" style="background:${PALETTE[m.rec.name] || '#888'}"></span>
+    <span>${m.rec.name.replace(/-/g, ' ')}</span>
+    <button class="solo" title="Show only this">solo</button>`;
+  row.querySelector('.solo').onclick = (e) => { e.stopPropagation(); solo(m); };
+  row.onclick = () => toggle(m);
+  row.classList.add('active');
+  sections.get(g).append(row);
+  m.row = row;
+}
+
+function toggle(m) { setVisible(m, !m.mesh.visible); select(m); }
+function setVisible(m, on) {
+  m.mesh.visible = on;
+  m.row.classList.toggle('active', on);
+}
+function solo(target) {
+  for (const m of meshes) setVisible(m, m === target);
+  select(target);
+}
+let spread = false;
+document.getElementById('all').onclick  = () => meshes.forEach(m => setVisible(m, true));
+document.getElementById('none').onclick = () => { meshes.forEach(m => setVisible(m, false)); select(null); };
+document.getElementById('spread').onclick = (e) => {
+  spread = !spread; e.target.classList.toggle('on', spread);
+};
+document.getElementById('wire').onclick = (e) => {
+  const on = !e.target.classList.contains('on'); e.target.classList.toggle('on', on);
+  meshes.forEach(m => { m.mesh.material.wireframe = on; });
+};
+
+/* ---------- UI: opacity ---------- */
+const op = document.getElementById('opacity'), opval = document.getElementById('opval');
+op.oninput = () => {
+  const v = op.value / 100;
+  opval.textContent = op.value + '%';
+  for (const m of meshes) {
+    const o = v * m.opBase;            // slider scales each structure's own base opacity
+    m.mesh.material.opacity = o;
+    m.mesh.material.transparent = o < 1;
+    m.mesh.material.depthWrite = o >= 0.98;
+  }
+};
+
+/* ---------- UI: info panel ---------- */
+const info = document.getElementById('info');
+function select(m) {
+  if (!m) { info.style.display = 'none'; return; }
+  const key = m.rec.name.replace(/^(Left|Right)-/, '');
+  const [desc] = INFO[key] || ['', ''];
+  info.innerHTML = `<h2>${m.rec.name.replace(/-/g, ' ')}</h2>
+    <div class="sub">${m.rec.label_id ? 'FreeSurfer label ' + m.rec.label_id : 'derived from brain mask'}</div>
+    <dl>
+      <dt>Volume</dt><dd>${(m.rec.mesh_volume_mm3 / 1000).toFixed(2)} cm³</dd>
+      <dt>Voxels</dt><dd>${m.rec.voxel_count.toLocaleString()}</dd>
+      <dt>Bounding box</dt><dd>${m.rec.bbox_x_mm.toFixed(1)} × ${m.rec.bbox_y_mm.toFixed(1)} × ${m.rec.bbox_z_mm.toFixed(1)} mm</dd>
+      <dt>Watertight</dt><dd>${m.rec.watertight ? 'yes' : 'no'}</dd>
+    </dl>
+    <p>${desc}</p>`;
+  info.style.display = 'block';
+}
+
+/* ---------- picking ---------- */
+const ray = new THREE.Raycaster();
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  const r = renderer.domElement.getBoundingClientRect();
+  const ndc = new THREE.Vector2(
+    ((e.clientX - r.left) / r.width) * 2 - 1,
+    -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(meshes.filter(m => m.mesh.visible).map(m => m.mesh))[0];
+  if (hit) select(meshes.find(m => m.mesh === hit.object));
+});
+
+/* ---------- render loop ---------- */
+function resize() {
+  const w = main.clientWidth, h = main.clientHeight;
+  // default updateStyle=true: also sets the canvas CSS size, so a pixelRatio>1
+  // drawing buffer never lays out larger than the viewport
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(main);
+resize();
+
+const zero = new THREE.Vector3();
+function animate() {
+  requestAnimationFrame(animate);
+  for (const m of meshes) {
+    // rest position is the group origin; spread pushes each part away from the centre
+    const target = spread && m.mesh.visible ? m.dir : zero;
+    m.mesh.position.lerp(target, 0.12);
+  }
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+document.getElementById('banner').hidden = true;   // all models loaded
+
+/* handle for tests / console tinkering */
+window.atlas = { THREE, meshes, scene, camera, group: brain, toggle, setVisible, solo, select,
+  setSpread: (v) => { spread = v; } };
+</script>
+</body>
+</html>
