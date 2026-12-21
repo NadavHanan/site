@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Subcortical Brain Atlas</title>
 <style>
-  :root { --bg:#0e1116; --panel:#161b22; --line:#2a3038; --fg:#e6edf3; --dim:#8b949e; }
+  :root { --bg:#151515; --panel:#151515; --line:#333; --fg:#ddd; --dim:#999; }
   * { box-sizing: border-box; }
   html, body { margin:0; height:100%; background:var(--bg); color:var(--fg);
     font:13px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; overflow:hidden; }
@@ -20,18 +20,18 @@
   .controls { padding:10px 16px; border-bottom:1px solid var(--line); display:grid; gap:8px; }
   .row { display:flex; align-items:center; gap:8px; }
   .row label { color:var(--dim); flex:1; }
-  input[type=range] { width:100%; accent-color:#4a9eff; }
-  button { background:#21262d; color:var(--fg); border:1px solid var(--line);
+  input[type=range] { width:100%; accent-color:#999; }
+  button { background:#222; color:var(--fg); border:1px solid var(--line);
     border-radius:6px; padding:5px 10px; cursor:pointer; font:inherit; }
-  button:hover { background:#2d333b; }
-  button.on { background:#1f6feb; border-color:#1f6feb; }
+  button:hover { background:#2c2c2c; }
+  button.on { background:#555; border-color:#555; }
 
   #list { overflow-y:auto; flex:1; padding:6px 0; }
   .group { padding:10px 16px 4px; color:var(--dim); font-size:11px;
     text-transform:uppercase; letter-spacing:.06em; }
   .item { display:flex; align-items:center; gap:8px; padding:5px 16px; cursor:pointer; }
-  .item:hover { background:#1c2128; }
-  .item.active { background:#1f6feb33; }
+  .item:hover { background:#1e1e1e; }
+  .item.active { background:#262626; }
   .swatch { width:11px; height:11px; border-radius:3px; flex:none; }
   .item span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .solo { opacity:0; border:0; background:none; color:var(--dim); padding:0 4px; }
@@ -153,7 +153,7 @@ const PALETTE = {
 const main = document.querySelector('main');
 const renderer = new THREE.WebGLRenderer({ antialias:true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setClearColor(0x0e1116);
+renderer.setClearColor(0x151515);
 main.append(renderer.domElement);
 
 const scene = new THREE.Scene();
