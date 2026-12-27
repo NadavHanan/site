@@ -320,16 +320,12 @@ section > :is(h1, h2, h3):has(.marginnote) { width: 55%; }
   }
 }
 
-/* Bibliography made mostly of foreign sources. Each source is aligned by its
-   own language: English on the left, Hebrew on the right with a small indent. */
-.bib-ltr ul {
-  direction: ltr;
-  overflow-wrap: anywhere;       /* break long URLs */
-}
-.bib-ltr li {
+/* Bibliography: each source is aligned by its own language, English on the
+   left and Hebrew on the right. */
+[role="doc-bibliography"] li {
   unicode-bidi: plaintext;
   text-align: start;
-  padding-right: 2rem;
+  overflow-wrap: anywhere;       /* break long URLs */
 }
 
 /* Note: tufte's LTR rule `blockquote .marginnote { margin-right:-82% }` is
