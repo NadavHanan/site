@@ -283,6 +283,9 @@ section > :is(h1, h2, h3):has(.marginnote) { width: 55%; }
 }
 :hover > .anchor, .anchor:focus { opacity: 1; }
 
+/* Leave some space above a heading when a link jumps to it */
+:is(h2, h3) { scroll-margin-top: 2rem; }
+
 /* Short verse lines: a narrow column with its notes close by, set halfway
    between the right edge and the center of the page. 43.5rem = 25 + 1.5 + 17. */
 @media (min-width: 761px) {
