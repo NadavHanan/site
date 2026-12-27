@@ -196,6 +196,15 @@ blockquote footer {
   text-align: left;               /* was text-align:right in LTR */
 }
 
+/* Each quote takes its direction from its own language, so quotes in English
+   or German run left to right without marking them in Typst. */
+blockquote,
+blockquote p {
+  unicode-bidi: plaintext;
+  text-align: start;
+}
+blockquote .marginnote { text-align: right; }
+
 /*============================================================================
   FIGURES
 ============================================================================*/
