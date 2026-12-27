@@ -1,1 +1,2 @@
+/blog /writings/ 301
 /blog/* /writings/:splat 301
