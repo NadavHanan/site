@@ -274,6 +274,30 @@ figure.fullwidth img { width: 100%; }
    as wide as the text column, or the note lands too far out. */
 section > :is(h1, h2, h3):has(.marginnote) { width: 55%; }
 
+/* "#" link to a heading, shown on hover */
+.anchor {
+  margin-inline-start: 0.4em;
+  color: #999 !important;
+  text-decoration: none;
+  opacity: 0;
+}
+:hover > .anchor, .anchor:focus { opacity: 1; }
+
+/* Short verse lines: a narrow column with its notes close by, set halfway
+   between the right edge and the center of the page. 43.5rem = 25 + 1.5 + 17. */
+@media (min-width: 761px) {
+  .verse p {
+    width: 25rem;
+    margin-right: max(0px, (85.7% - 43.5rem) / 4);
+  }
+  .verse .marginnote {
+    width: 17rem;
+    margin-left: -18.5rem;       /* note width + 1.5rem gap */
+    line-height: 2rem;           /* line up with the verse lines */
+  }
+  .verse .marginnote sup { line-height: 0; }
+}
+
 /* Bibliography made only of English sources */
 .bib-ltr ul {
   direction: ltr;
