@@ -203,7 +203,6 @@ blockquote p {
   unicode-bidi: plaintext;
   text-align: start;
 }
-blockquote .marginnote { text-align: right; }
 
 /*============================================================================
   FIGURES
@@ -258,6 +257,18 @@ figure.fullwidth img { width: 100%; }
   position: relative;
 }
 
+/* A note takes its direction from its own language (so punctuation in English
+   notes lands correctly) but always stays right-aligned, number on the right. */
+.marginnote {
+  unicode-bidi: plaintext;
+  text-align: right;
+}
+.marginnote > sup:first-child {
+  float: right;
+  line-height: 1;
+  margin: -0.15em 0 0 0.3em;
+}
+
 .sidenote-number { counter-increment: sidenote-counter; }
 
 .sidenote-number:after,
@@ -307,14 +318,18 @@ section > :is(h1, h2, h3):has(.marginnote) { width: 55%; }
     margin-left: -18.5rem;       /* note width + 1.5rem gap */
     line-height: 2rem;           /* line up with the verse lines */
   }
-  .verse .marginnote sup { line-height: 0; }
 }
 
-/* Bibliography made only of English sources */
+/* Bibliography made mostly of foreign sources. Each source is aligned by its
+   own language: English on the left, Hebrew on the right with a small indent. */
 .bib-ltr ul {
   direction: ltr;
-  text-align: left;
   overflow-wrap: anywhere;       /* break long URLs */
+}
+.bib-ltr li {
+  unicode-bidi: plaintext;
+  text-align: start;
+  padding-right: 2rem;
 }
 
 /* Note: tufte's LTR rule `blockquote .marginnote { margin-right:-82% }` is
