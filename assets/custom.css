@@ -160,6 +160,16 @@ li:not(:first-child) {
   margin-top: 0.25rem;
 }
 
+/* Typst wraps an item's text in <p> when the item holds a sub-list. Give the
+   sub-list the same moderate gap above and below instead of full <p> margins. */
+li > p {
+  margin-top: 0;
+  margin-bottom: 0.7rem;
+}
+li > p ~ :is(ul, ol) {
+  margin-bottom: 0.7rem;
+}
+
 sup { line-height: 0; }
 
 /*============================================================================
