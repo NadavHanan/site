@@ -527,6 +527,12 @@ figure[role="math"] {
     width: 95%;                  /* + 5% padding = the full text width */
   }
 
+  /* Sources have no bullets, so no need for the bullets' indent */
+  [role="doc-bibliography"] > ul {
+    width: 100%;
+    padding: 0;
+  }
+
   figure { max-width: 90%; }
 
   figcaption,
