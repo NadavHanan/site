@@ -333,6 +333,22 @@ section > :is(h1, h2, h3):has(.marginnote) { width: 55%; }
    viewport edge / off-screen; letting them follow the normal margin-note
    rules renders consistently on every width. */
 
+/* Indent quotes 40px on both sides of the text column. Their notes are sized
+   relative to the narrower quote, so the pixels put them back in line with
+   the other notes. */
+@media (min-width: 761px) {
+  blockquote {
+    width: calc(55% - 80px);
+  }
+  li > blockquote {
+    width: auto;                 /* the list is already narrow */
+  }
+  blockquote .marginnote {
+    width: calc(50% + 40px);
+    margin-left: calc(-60% - 88px);
+  }
+}
+
 /*============================================================================
   LINKS / CODE / MISC
 ============================================================================*/
