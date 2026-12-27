@@ -1,0 +1,106 @@
+{
+ "Left-Lateral-Ventricle.stl": [
+  4893,
+  29586
+ ],
+ "Left-Inf-Lat-Vent.stl": [
+  601,
+  3630
+ ],
+ "Left-Cerebellum-Cortex.stl": [
+  9905,
+  59886
+ ],
+ "Left-Thalamus.stl": [
+  3590,
+  21528
+ ],
+ "Left-Caudate.stl": [
+  3046,
+  18288
+ ],
+ "Left-Putamen.stl": [
+  3277,
+  19662
+ ],
+ "Left-Pallidum.stl": [
+  1306,
+  7824
+ ],
+ "3rd-Ventricle.stl": [
+  904,
+  5412
+ ],
+ "4th-Ventricle.stl": [
+  2471,
+  14838
+ ],
+ "Brain-Stem.stl": [
+  8045,
+  48306
+ ],
+ "Left-Hippocampus.stl": [
+  3268,
+  19704
+ ],
+ "Left-Amygdala.stl": [
+  1238,
+  7416
+ ],
+ "Left-Accumbens-area.stl": [
+  756,
+  4524
+ ],
+ "Left-VentralDC.stl": [
+  2882,
+  17280
+ ],
+ "Right-Lateral-Ventricle.stl": [
+  4890,
+  29484
+ ],
+ "Right-Inf-Lat-Vent.stl": [
+  552,
+  3324
+ ],
+ "Right-Cerebellum-Cortex.stl": [
+  9838,
+  59256
+ ],
+ "Right-Thalamus.stl": [
+  3499,
+  20994
+ ],
+ "Right-Caudate.stl": [
+  3136,
+  18828
+ ],
+ "Right-Putamen.stl": [
+  3326,
+  19944
+ ],
+ "Right-Pallidum.stl": [
+  1332,
+  7980
+ ],
+ "Right-Hippocampus.stl": [
+  3274,
+  19728
+ ],
+ "Right-Amygdala.stl": [
+  1310,
+  7848
+ ],
+ "Right-Accumbens-area.stl": [
+  774,
+  4656
+ ],
+ "Right-VentralDC.stl": [
+  2929,
+  17574
+ ],
+ "Whole-Brain.stl": [
+  28736,
+  172548
+ ]
+}

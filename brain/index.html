@@ -98,7 +98,7 @@
   addEventListener('unhandledrejection', (e) => window.fail('Error: ' + (e.reason?.message || e.reason)));
   if (location.protocol === 'file:') {
     window.fail(
-      'This page must be served over HTTP — the browser blocks reading the .stl files from file://.\n' +
+      'This page must be served over HTTP — the browser blocks reading the model files from file://.\n' +
       'Run:  python3 -m http.server 8765     then open  http://localhost:8765/'
     );
   }
@@ -106,7 +106,7 @@
 
 <script type="importmap">
 { "imports": {
-    "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+    "three": "https://unpkg.com/three@0.169.0/build/three.module.min.js",
     "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
 } }
 </script>
@@ -114,7 +114,6 @@
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 
 /* ---------- structure groups ---------- */
 const GROUPS = {
@@ -171,29 +170,53 @@ const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(1, 1.5, 
 const rim = new THREE.DirectionalLight(0x88aaff, 1.0); rim.position.set(-1, -0.5, -1); scene.add(rim);
 
 /* ---------- load models ---------- */
-const loader = new STLLoader();
 const brain = new THREE.Group();   // one parent, so parts keep a single shared origin
 scene.add(brain);
-let records;
+// All meshes come packed in meshes.bin.gz (made by scripts/pack_brain.py), fetched in parallel.
+async function get(file, as) {
+  const resp = await fetch(file);
+  if (!resp.ok) throw new Error(`${file}: ${resp.status} ${resp.statusText}`);
+  return resp[as]();
+}
+// meshes.bin.gz is gzipped ahead of time (Cloudflare doesn't compress binary files).
+// If a server already undid the gzip, the bytes are used as they are.
+async function getMeshes() {
+  const resp = await fetch('meshes.bin.gz');
+  if (!resp.ok) throw new Error(`meshes.bin.gz: ${resp.status} ${resp.statusText}`);
+  const bytes = await resp.arrayBuffer();
+  const [a, b] = new Uint8Array(bytes, 0, 2);
+  if (a !== 0x1f || b !== 0x8b) return bytes;
+  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}
+let records, counts, bin;
 try {
-  const resp = await fetch('measurements.json');
-  if (!resp.ok) throw new Error(`${resp.status} ${resp.statusText}`);
-  records = await resp.json();
+  [records, counts, bin] = await Promise.all([
+    get('measurements.json', 'json'), get('meshes.json', 'json'), getMeshes(),
+  ]);
 } catch (e) {
-  window.fail('Could not read measurements.json (' + e.message + ').\n' +
+  window.fail('Could not load the models (' + e.message + ').\n' +
     'Serve this folder over HTTP:  python3 -m http.server 8765');
   throw e;
 }
 const meshes = [];       // { mesh, rec, base, dir }
 
+let offset = 0;          // meshes sit in meshes.bin.gz in the order of meshes.json
+const geoms = {};
+for (const [file, [nVerts, nIndices]] of Object.entries(counts)) {
+  const positions = new Float32Array(bin, offset, nVerts * 3);
+  offset += positions.byteLength;
+  const Index = nVerts < 65536 ? Uint16Array : Uint32Array;
+  const indices = new Index(bin, offset, nIndices);
+  offset += Math.ceil(indices.byteLength / 4) * 4;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  g.setIndex(new THREE.BufferAttribute(indices, 1));
+  // Unshare the vertices so normals stay per-face, exactly as with the original STL.
+  geoms[file] = g.toNonIndexed();
+}
+
 for (const rec of records) {
-  let geom;
-  try {
-    geom = await loader.loadAsync(rec.stl_file);
-  } catch (e) {
-    window.fail('Could not load ' + rec.stl_file + ' (' + e.message + ')');
-    throw e;
-  }
+  const geom = geoms[rec.stl_file];
   // The meshes are in FreeSurfer *conformed voxel* space, where x runs left, y runs
   // inferior and z anterior -- i.e. all three axes are the opposite of the up/front
   // directions three.js assumes. A 180 deg turn about z gives the expected
@@ -304,6 +327,17 @@ op.oninput = () => {
 };
 
 /* ---------- render loop ---------- */
+// Draw only while something moves: any input wakes the loop, and it stops
+// ~2 s after the last change, once damping and the spread animation settle.
+let framesLeft = 0;
+function wake() {
+  if (framesLeft === 0) requestAnimationFrame(animate);
+  framesLeft = 120;
+}
+controls.addEventListener('change', wake);
+addEventListener('pointerdown', wake);
+addEventListener('input', wake);
+
 function resize() {
   const w = main.clientWidth, h = main.clientHeight;
   // default updateStyle=true: also sets the canvas CSS size, so a pixelRatio>1
@@ -311,13 +345,13 @@ function resize() {
   renderer.setSize(w, h);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  wake();
 }
 new ResizeObserver(resize).observe(main);
 resize();
 
 const zero = new THREE.Vector3();
 function animate() {
-  requestAnimationFrame(animate);
   for (const m of meshes) {
     // rest position is the group origin; spread pushes each part away from the centre
     const target = spread && m.mesh.visible ? m.dir : zero;
@@ -325,14 +359,14 @@ function animate() {
   }
   controls.update();
   renderer.render(scene, camera);
+  if (--framesLeft > 0) requestAnimationFrame(animate);
 }
-animate();
 
 document.getElementById('banner').hidden = true;   // all models loaded
 
 /* handle for tests / console tinkering */
 window.atlas = { THREE, meshes, scene, camera, group: brain, toggle, setVisible, solo,
-  setSpread: (v) => { spread = v; } };
+  setSpread: (v) => { spread = v; wake(); }, wake };
 </script>
 </body>
 </html>
